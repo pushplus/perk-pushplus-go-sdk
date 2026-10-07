@@ -460,10 +460,12 @@ type QQBotBindLink struct {
 	BindCode string `json:"bindCode"`
 	// ExpireSeconds 有效期秒数，默认 300。
 	ExpireSeconds int `json:"expireSeconds"`
-	// BotAppID 为当前用户分配的官方机器人 appId。
+	// BotAppID 要绑定的机器人 appId；未指定 botAppId 时为分配给当前用户的官方机器人。
 	BotAppID  string `json:"botAppId"`
 	BotName   string `json:"botName"`
 	BotAvatar string `json:"botAvatar"`
+	// BotType 1 官方机器人，2 自有机器人。
+	BotType int `json:"botType"`
 }
 
 // QQBotInfo QQ 机器人详情。
@@ -471,9 +473,54 @@ type QQBotInfo struct {
 	BotID    string `json:"botId"`
 	Username string `json:"username"`
 	Avatar   string `json:"avatar"`
-	AppID    string `json:"appId"`
+	BotAppID string `json:"botAppId"`
 	// ShareURL 官方分享链接，可用于拉机器人进群。
 	ShareURL string `json:"shareUrl"`
+	// BotType 1 官方机器人，2 自有机器人。
+	BotType int `json:"botType"`
+}
+
+// QQMyBot 用户可用的 QQ 机器人及其绑定状态。
+type QQMyBot struct {
+	BotAppID string `json:"botAppId"`
+	BotID    string `json:"botId"`
+	Username string `json:"username"`
+	Avatar   string `json:"avatar"`
+	// ShareURL 官方分享链接，可用于拉机器人进群。
+	ShareURL string `json:"shareUrl"`
+	// BotType 1 官方机器人，2 自有机器人。
+	BotType int `json:"botType"`
+	// IsBind 0 未绑定，1 已绑定。
+	IsBind int `json:"isBind"`
+	// ReceiveStatus 1 可接收，0 用户已关闭单聊接收。
+	ReceiveStatus int `json:"receiveStatus"`
+	// IsDefault 1 默认机器人；发送时不填 Option 即用默认机器人发给自己。
+	IsDefault int    `json:"isDefault"`
+	BindTime  string `json:"bindTime"`
+}
+
+// QQMyBotList 我的 QQ 机器人列表，附带自有机器人的接入信息。
+type QQMyBotList struct {
+	// Bots 官方机器人在前，自有机器人在后。
+	Bots []QQMyBot `json:"bots"`
+	// CustomBotCount 已添加的自有机器人数。
+	CustomBotCount int `json:"customBotCount"`
+	// CustomBotLimit 可添加的自有机器人上限。
+	CustomBotLimit int `json:"customBotLimit"`
+	// WebhookURL 需在 QQ 开放平台配置的回调地址。
+	WebhookURL string `json:"webhookUrl"`
+	// ServerIPs 需加入 QQ 开放平台 IP 白名单的服务器出口 IP。
+	ServerIPs []string `json:"serverIps"`
+	// Events 需在 QQ 开放平台订阅的事件。
+	Events []string `json:"events"`
+}
+
+// QQCustomBotRequest 校验/添加/修改自有 QQ 机器人请求。
+type QQCustomBotRequest struct {
+	// BotAppID QQ 开放平台 AppID，必填，最多 32 个字符。
+	BotAppID string `json:"botAppId"`
+	// AppSecret QQ 开放平台 AppSecret，必填，最多 64 个字符。
+	AppSecret string `json:"appSecret"`
 }
 
 // QQBotBindInfo QQ 机器人绑定状态。
@@ -510,13 +557,18 @@ type QQBotItem struct {
 	QQName string `json:"qqName"`
 	// QQCode 配置编码；发送消息时作为 Option 传入。
 	QQCode string `json:"qqCode"`
-	// SendType 2 发到 QQ 群。
-	SendType    int    `json:"sendType"`
+	// SendType 1 发给自己，2 发到 QQ 群。
+	SendType int `json:"sendType"`
+	// QQGroupID SendType=2 时返回。
 	QQGroupID   int64  `json:"qqGroupId"`
 	GroupRemark string `json:"groupRemark"`
 	GroupOpenID string `json:"groupOpenId"`
 	GroupName   string `json:"groupName"`
-	UpdateTime  string `json:"updateTime"`
+	// BotAppID 发送使用的机器人 appId。
+	BotAppID   string `json:"botAppId"`
+	BotName    string `json:"botName"`
+	BotAvatar  string `json:"botAvatar"`
+	UpdateTime string `json:"updateTime"`
 }
 
 // QQBotSaveRequest 新增/修改 QQ 机器人渠道配置请求。
@@ -525,11 +577,13 @@ type QQBotSaveRequest struct {
 	ID int64 `json:"id,omitempty"`
 	// QQName 配置名称，必填，最多 64 个字符。
 	QQName string `json:"qqName,omitempty"`
-	// QQCode 配置编码，新增必填；仅支持字母、数字、下划线和中划线，创建后不可修改。
+	// QQCode 配置编码，必填（修改时传原值）；仅支持字母、数字、下划线和中划线，创建后不可修改。
 	QQCode string `json:"qqCode,omitempty"`
-	// SendType 发送类型；留空时 SDK 自动填 2（发到 QQ 群）。
+	// SendType 发送类型：1 发给自己，2 发到 QQ 群；留空时 SDK 自动填 2。
 	SendType int `json:"sendType,omitempty"`
-	// QQGroupID QQ 群编号，必填，取自 GroupList 返回的 ID。
+	// BotAppID 发送使用的机器人 appId；SendType=1 时必填，SendType=2 时可不填，以群所在机器人为准。
+	BotAppID string `json:"botAppId,omitempty"`
+	// QQGroupID QQ 群编号，SendType=2 时必填，取自 GroupList 返回的 ID。
 	QQGroupID int64 `json:"qqGroupId,omitempty"`
 }
 

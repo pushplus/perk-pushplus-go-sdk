@@ -162,7 +162,7 @@ func TestQQBotBindAndGroupConfig(t *testing.T) {
 	mock.enqueue("/api/open/qqBot/getBindLink", 200,
 		`{"code":200,"msg":"ok","data":{"url":"https://qun.qq.com/qunpro/robot/share?robot_appid=1","bindCode":"A1B2C3","expireSeconds":300,"botName":"pushplus"}}`)
 	mock.enqueue("/api/open/qqBot/botInfo", 200,
-		`{"code":200,"msg":"ok","data":{"isBind":1,"receiveStatus":1,"createTime":"2026-08-26 10:00:00","botInfo":{"appId":"1","username":"pushplus"}}}`)
+		`{"code":200,"msg":"ok","data":{"isBind":1,"receiveStatus":1,"createTime":"2026-08-26 10:00:00","botInfo":{"botAppId":"1","username":"pushplus"}}}`)
 	mock.enqueue("/api/open/qqBot/groupList", 200,
 		`{"code":200,"msg":"ok","data":[{"id":9,"groupOpenId":"OPEN-1","status":1,"groupName":"运维告警群","groupTags":["运维"],"groupMemberNum":128}]}`)
 	mock.enqueue("/api/open/qqBot/list", 200,
@@ -204,7 +204,7 @@ func TestQQBotBindAndGroupConfig(t *testing.T) {
 	if err := json.Unmarshal([]byte(mock.requestsTo("/api/open/qqBot/add")[0].Body), &addBody); err != nil {
 		t.Fatalf("解析新增请求体失败: %v", err)
 	}
-	if addBody["sendType"] != float64(sendTypeQQGroup) || addBody["qqGroupId"] != float64(9) {
+	if addBody["sendType"] != float64(SendTypeQQGroup) || addBody["qqGroupId"] != float64(9) {
 		t.Fatalf("新增请求体缺少默认 sendType 或群编号: %v", addBody)
 	}
 
@@ -222,6 +222,82 @@ func TestQQBotBindAndGroupConfig(t *testing.T) {
 	del := mock.requestsTo("/api/open/qqBot/delete")[0]
 	if del.Method != "DELETE" || !strings.Contains(del.URL, "id=3") {
 		t.Fatalf("删除请求不正确: %s %s", del.Method, del.URL)
+	}
+}
+
+func TestQQBotCustomBot(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, accessKeyResponse)
+	mock.enqueue("/api/open/qqBot/myBots", 200,
+		`{"code":200,"msg":"ok","data":{"bots":[{"botAppId":"1","botType":1,"isBind":1,"isDefault":1},{"botAppId":"102","botType":2}],"customBotCount":1,"customBotLimit":5,"webhookUrl":"https://www.pushplus.plus/api/common/qq/webhook"}}`)
+	mock.enqueue("/api/open/qqBot/customBot/preview", 200,
+		`{"code":200,"msg":"ok","data":{"botAppId":"102","username":"my-bot","botType":2}}`)
+	mock.enqueue("/api/open/qqBot/getBindLink", 200,
+		`{"code":200,"msg":"ok","data":{"bindCode":"A1B2C3","botAppId":"102","botType":2}}`)
+	client := newTestClient(mock)
+	ctx := context.Background()
+	qq := client.QQBot()
+
+	mine, err := qq.MyBots(ctx)
+	if err != nil {
+		t.Fatalf("MyBots 失败: %v", err)
+	}
+	if len(mine.Bots) != 2 || mine.Bots[1].BotType != 2 || mine.Bots[1].BotAppID != "102" || mine.CustomBotLimit != 5 {
+		t.Fatalf("机器人列表解析错误: %+v", mine)
+	}
+
+	credential := &QQCustomBotRequest{BotAppID: "102", AppSecret: "secret"}
+	preview, err := qq.PreviewCustomBot(ctx, credential)
+	if err != nil || preview.Username != "my-bot" || preview.BotAppID != "102" {
+		t.Fatalf("PreviewCustomBot 失败: %v %+v", err, preview)
+	}
+	if err := qq.AddCustomBot(ctx, credential); err != nil {
+		t.Fatalf("AddCustomBot 失败: %v", err)
+	}
+	if !strings.Contains(mock.requestsTo("/api/open/qqBot/customBot/add")[0].Body, `"botAppId":"102","appSecret":"secret"`) {
+		t.Fatalf("添加自有机器人请求体不正确")
+	}
+
+	link, err := qq.GetBindLinkByBot(ctx, "102", false)
+	if err != nil || link.BotType != 2 {
+		t.Fatalf("GetBindLinkByBot 失败: %v %+v", err, link)
+	}
+	linkURL := mock.requestsTo("getBindLink")[0].URL
+	if !strings.Contains(linkURL, "botAppId=102") || strings.Contains(linkURL, "refresh") {
+		t.Fatalf("绑定链接参数不正确: %s", linkURL)
+	}
+
+	if _, err := qq.GroupListByBot(ctx, "102"); err != nil {
+		t.Fatalf("GroupListByBot 失败: %v", err)
+	}
+	if !strings.Contains(mock.requestsTo("groupList")[0].URL, "botAppId=102") {
+		t.Fatalf("群列表未传 botAppId")
+	}
+
+	if err := qq.SetDefault(ctx, "102"); err != nil {
+		t.Fatalf("SetDefault 失败: %v", err)
+	}
+	if !strings.Contains(mock.requestsTo("setDefault")[0].URL, "botAppId=102") {
+		t.Fatalf("设置默认机器人未传 botAppId")
+	}
+
+	if err := qq.Add(ctx, &QQBotSaveRequest{QQName: "自有机器人私聊", QQCode: "my-bot-self", SendType: SendTypeQQSelf, BotAppID: "102"}); err != nil {
+		t.Fatalf("Add 失败: %v", err)
+	}
+	var addBody map[string]any
+	if err := json.Unmarshal([]byte(mock.requestsTo("/api/open/qqBot/add")[0].Body), &addBody); err != nil {
+		t.Fatalf("解析新增请求体失败: %v", err)
+	}
+	if addBody["sendType"] != float64(SendTypeQQSelf) || addBody["botAppId"] != "102" {
+		t.Fatalf("发给自己配置请求体不正确: %v", addBody)
+	}
+
+	if err := qq.DeleteCustomBot(ctx, "102"); err != nil {
+		t.Fatalf("DeleteCustomBot 失败: %v", err)
+	}
+	del := mock.requestsTo("customBot/delete")[0]
+	if del.Method != "DELETE" || !strings.Contains(del.URL, "?botAppId=102") {
+		t.Fatalf("删除自有机器人请求不正确: %s %s", del.Method, del.URL)
 	}
 }
 

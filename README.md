@@ -164,8 +164,23 @@ _, err = client.Send(ctx, &pushplus.SendRequest{
     Title:    "服务告警",
     Content:  "订单服务响应超时",
     Channel:  pushplus.ChannelQQ,
-    Option:   "ops-group", // 不传 Option 则发给自己
+    Option:   "ops-group", // 不传 Option 则用默认机器人发给自己
     Template: pushplus.TemplateTxt,
+})
+
+// QQ 自有机器人：校验凭证 -> 添加 -> 扫码绑定 -> 设为默认 / 建“发给自己”配置
+credential := &pushplus.QQCustomBotRequest{BotAppID: "102xxxxxx", AppSecret: "xxxx"}
+preview, err := client.QQBot().PreviewCustomBot(ctx, credential) // 返回机器人昵称头像，不保存
+err = client.QQBot().AddCustomBot(ctx, credential)
+myBots, err := client.QQBot().MyBots(ctx)                        // 回调地址、IP 白名单、需订阅事件也在这里
+customLink, err := client.QQBot().GetBindLinkByBot(ctx, "102xxxxxx", false)
+customBind, err := client.QQBot().BotInfoByBot(ctx, "102xxxxxx")
+err = client.QQBot().SetDefault(ctx, "102xxxxxx")               // 不传 Option 时改用该机器人
+err = client.QQBot().Add(ctx, &pushplus.QQBotSaveRequest{
+    QQName:   "自有机器人私聊",
+    QQCode:   "my-bot-self",
+    SendType: pushplus.SendTypeQQSelf,
+    BotAppID: "102xxxxxx",
 })
 
 // 功能设置
