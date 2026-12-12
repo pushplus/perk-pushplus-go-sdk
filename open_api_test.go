@@ -398,7 +398,7 @@ func TestFriendAndTopicUserBlacklist(t *testing.T) {
 	mock.enqueue("getAccessKey", 200, accessKeyResponse)
 	mock.enqueue("/api/open/friend/addBlacklist", 200, `{"code":200,"msg":"ok"}`)
 	mock.enqueue("/api/open/friend/blacklistList", 200,
-		`{"code":200,"msg":"ok","data":{"pageNum":1,"pageSize":20,"total":1,"pages":1,"list":[{"id":4,"friendId":1322,"nickName":"昵称"}]}}`)
+		`{"code":200,"msg":"ok","data":{"pageNum":1,"pageSize":20,"total":1,"pages":1,"list":[{"id":4,"friendId":1322,"appId":"wx-own","appName":"自有服务号","nickName":"昵称"}]}}`)
 	mock.enqueue("/api/open/friend/removeBlacklist", 200, `{"code":200,"msg":"ok"}`)
 	mock.enqueue("/api/open/topicUser/addBlacklist", 200, `{"code":200,"msg":"ok"}`)
 	mock.enqueue("/api/open/topicUser/blacklistList", 200,
@@ -410,12 +410,18 @@ func TestFriendAndTopicUserBlacklist(t *testing.T) {
 	if err := client.Friend().AddBlacklist(ctx, 1322); err != nil {
 		t.Fatalf("AddBlacklist 失败: %v", err)
 	}
+	if err := client.Friend().AddBlacklistByApp(ctx, 1322, "wx-own"); err != nil {
+		t.Fatalf("AddBlacklistByApp 失败: %v", err)
+	}
+	if err := client.Friend().AddBlacklistByApp(ctx, 1322, ""); err != nil {
+		t.Fatalf("AddBlacklistByApp 空 appId 失败: %v", err)
+	}
 	page, err := client.Friend().BlacklistList(ctx, NewPageQuery(1, 20))
 	if err != nil {
 		t.Fatalf("BlacklistList 失败: %v", err)
 	}
-	if page.List[0].FriendID != 1322 {
-		t.Fatalf("friendId 错误: %+v", page.List[0])
+	if page.List[0].FriendID != 1322 || page.List[0].AppID != "wx-own" || page.List[0].AppName != "自有服务号" {
+		t.Fatalf("黑名单项错误: %+v", page.List[0])
 	}
 	if err := client.Friend().RemoveBlacklist(ctx, 4); err != nil {
 		t.Fatalf("RemoveBlacklist 失败: %v", err)
@@ -434,7 +440,10 @@ func TestFriendAndTopicUserBlacklist(t *testing.T) {
 		t.Fatalf("topic RemoveBlacklist 失败: %v", err)
 	}
 	reqs := mock.requestsTo("/api/open/friend/addBlacklist")
-	if len(reqs) != 1 || !strings.Contains(reqs[0].URL, "friendId=1322") {
+	if len(reqs) != 3 ||
+		!strings.HasSuffix(reqs[0].URL, "?friendId=1322") ||
+		!strings.HasSuffix(reqs[1].URL, "?friendId=1322&appId=wx-own") ||
+		!strings.HasSuffix(reqs[2].URL, "?friendId=1322&appId=") {
 		t.Fatalf("friend addBlacklist query 错误: %+v", reqs)
 	}
 	topicList := mock.requestsTo("/api/open/topicUser/blacklistList")

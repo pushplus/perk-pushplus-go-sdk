@@ -633,6 +633,9 @@ type FriendItem struct {
 	IsFollow    int    `json:"isFollow"`
 	Remark      string `json:"remark"`
 	CreateTime  string `json:"createTime"`
+	// AppID 好友关系所属的微信服务号 appId；同一好友扫了不同服务号的个人二维码会有多条记录。
+	AppID   string `json:"appId"`
+	AppName string `json:"appName"`
 }
 
 // FriendQrCode 加好友二维码。
@@ -647,6 +650,9 @@ type FriendBlacklistItem struct {
 	NickName   string `json:"nickName"`
 	HeadImgURL string `json:"headImgUrl"`
 	CreateTime string `json:"createTime"`
+	// AppID 在哪个微信服务号下拉黑的；早期没记录服务号的数据为空字符串。
+	AppID   string `json:"appId"`
+	AppName string `json:"appName"`
 }
 
 /* ============================== 开放接口 - 预处理 ============================== */

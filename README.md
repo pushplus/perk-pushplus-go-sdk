@@ -128,8 +128,8 @@ qr, err := client.Topic().QrCode(ctx, 1, nil, nil)
 err = client.TopicUser().AddBlacklist(ctx, 10)
 topicBlacklist, err := client.TopicUser().BlacklistList(ctx, pushplus.NewTopicUserListQuery(1, 20, 1))
 
-// 好友黑名单
-err = client.Friend().AddBlacklist(ctx, 1322)
+// 好友黑名单（按微信服务号区分：AddBlacklistByApp 只拉黑该服务号，appID 取好友列表同一条记录的 AppID；AddBlacklist 拉黑所有服务号）
+err = client.Friend().AddBlacklistByApp(ctx, 1322, "wx3b5738bdds3c180")
 friendBlacklist, err := client.Friend().BlacklistList(ctx, pushplus.NewPageQuery(1, 20))
 
 // Webhook 渠道配置
