@@ -10,7 +10,7 @@ import (
 const defaultAccessKeyTTLSeconds int64 = 7200
 
 // AccessKeyManager 负责 AccessKey 的自动获取、缓存与过期前刷新。
-// 并发安全；开放接口收到业务 code=401 时会调用 Invalidate 使缓存失效并触发重新获取。
+// 并发安全；开放接口收到业务 code=302/401 时会调用 Invalidate 使缓存失效并触发重新获取。
 type AccessKeyManager struct {
 	config *Config
 	api    *AccessKeyAPI

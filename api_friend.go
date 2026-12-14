@@ -53,9 +53,19 @@ func (a *FriendAPI) List(ctx context.Context, query *PageQuery) (*PageResult[Fri
 	return executeOpen[*PageResult[FriendItem]](ctx, a.core, a.akm, "POST", "/api/open/friend/list", body)
 }
 
-// Delete 删除好友。
+// Delete 删除好友，按 pushplus 默认服务号查找好友关系。好友在自定义服务号下时用 DeleteByApp。
 func (a *FriendAPI) Delete(ctx context.Context, friendID int64) error {
 	path := appendQuery("/api/open/friend/deleteFriend", []queryParam{{"friendId", strconv.FormatInt(friendID, 10)}})
+	_, err := executeOpen[any](ctx, a.core, a.akm, "GET", path, nil)
+	return err
+}
+
+// DeleteByApp 删除好友在 appID 这个微信服务号下的好友关系；appID 传好友列表同一条记录的 AppID。
+func (a *FriendAPI) DeleteByApp(ctx context.Context, friendID int64, appID string) error {
+	path := appendQuery("/api/open/friend/deleteFriend", []queryParam{
+		{"friendId", strconv.FormatInt(friendID, 10)},
+		{"appId", appID},
+	})
 	_, err := executeOpen[any](ctx, a.core, a.akm, "GET", path, nil)
 	return err
 }

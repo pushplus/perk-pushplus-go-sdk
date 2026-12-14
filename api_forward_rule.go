@@ -36,7 +36,7 @@ func (a *ForwardRuleAPI) Add(ctx context.Context, req *ForwardRuleSaveRequest) e
 	return err
 }
 
-// Edit 修改消息规则；会整体覆盖模板变量和发送目标。
+// Edit 修改消息规则；整体覆盖，未传的条件、预处理、模板、生效时段、备注、模板变量、发送目标都会被清空，先用 Detail 取回完整规则再改。
 func (a *ForwardRuleAPI) Edit(ctx context.Context, req *ForwardRuleSaveRequest) error {
 	_, err := executeOpen[any](ctx, a.core, a.akm, "POST", "/api/open/forwardRule/edit", req)
 	return err

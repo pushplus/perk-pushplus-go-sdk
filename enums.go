@@ -74,6 +74,8 @@ const (
 	WebhookTypeFeishuBot WebhookType = 3
 	// WebhookTypeServerChan Server酱。
 	WebhookTypeServerChan WebhookType = 4
+	// WebhookTypeBark bark。
+	WebhookTypeBark WebhookType = 5
 	// WebhookTypeWorkWechatApp 企业微信应用。
 	WebhookTypeWorkWechatApp WebhookType = 6
 	// WebhookTypeTencentLightLink 腾讯轻联。
@@ -88,8 +90,6 @@ const (
 	WebhookTypeWxPusher WebhookType = 11
 	// WebhookTypeCustom 自定义。
 	WebhookTypeCustom WebhookType = 12
-	// WebhookTypeBark bark。
-	WebhookTypeBark WebhookType = 50
 )
 
 // CallbackEvent 消息回调事件，JSON 序列化为字符串编码。

@@ -73,9 +73,21 @@ func (a *SettingAPI) ChangeOpenMessageType(ctx context.Context, openMessageType 
 	return err
 }
 
-// ChangeExtensionForward 修改插件转发设置；0 否，1 是。
+// ChangeExtensionForward 修改微信渠道消息转发（按位）；0 关闭，1 浏览器插件，2 App，3 插件+App。
 func (a *SettingAPI) ChangeExtensionForward(ctx context.Context, forward int) error {
 	path := appendQuery("/api/open/setting/extension", []queryParam{{"forward", strconv.Itoa(forward)}})
+	_, err := executeOpen[any](ctx, a.core, a.akm, "GET", path, nil)
+	return err
+}
+
+// GetUserSettings 获取功能设置。
+func (a *SettingAPI) GetUserSettings(ctx context.Context) (*UserSettings, error) {
+	return executeOpen[*UserSettings](ctx, a.core, a.akm, "GET", "/api/open/setting/getUserSettings", nil)
+}
+
+// ChangeShowIP 修改消息中是否显示 IP；0 隐藏，1 显示。
+func (a *SettingAPI) ChangeShowIP(ctx context.Context, showIP int) error {
+	path := appendQuery("/api/open/setting/showIp", []queryParam{{"showIp", strconv.Itoa(showIP)}})
 	_, err := executeOpen[any](ctx, a.core, a.akm, "GET", path, nil)
 	return err
 }

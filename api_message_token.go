@@ -39,9 +39,3 @@ func (a *MessageTokenAPI) Delete(ctx context.Context, id int64) (string, error) 
 	path := appendQuery("/api/open/token/deleteToken", []queryParam{{"id", strconv.FormatInt(id, 10)}})
 	return executeOpen[string](ctx, a.core, a.akm, "DELETE", path, nil)
 }
-
-// SelectList 消息令牌下拉选项列表；tokenType 为 0 时表示默认类型。
-func (a *MessageTokenAPI) SelectList(ctx context.Context, tokenType int) ([]MessageTokenOption, error) {
-	path := appendQuery("/api/open/token/selectTokenList", []queryParam{{"type", strconv.Itoa(tokenType)}})
-	return executeOpen[[]MessageTokenOption](ctx, a.core, a.akm, "GET", path, nil)
-}

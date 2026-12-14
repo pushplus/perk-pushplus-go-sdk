@@ -169,7 +169,13 @@ type SendCount struct {
 	CpSendCount      int `json:"cpSendCount"`
 	WebhookSendCount int `json:"webhookSendCount"`
 	MailSendCount    int `json:"mailSendCount"`
+	SmsSendCount     int `json:"smsSendCount"`
+	ExtensionCount   int `json:"extensionCount"`
+	VoiceSendCount   int `json:"voiceSendCount"`
+	AppSendCount     int `json:"appSendCount"`
+	ClawBotSendCount int `json:"clawBotSendCount"`
 	QQBotSendCount   int `json:"qqBotSendCount"`
+	CmccSendCount    int `json:"cmccSendCount"`
 }
 
 /* ============================== 开放接口 - 消息令牌 ============================== */
@@ -197,12 +203,6 @@ type MessageTokenEditRequest struct {
 	ExpireTime string `json:"expireTime,omitempty"`
 }
 
-// MessageTokenOption 消息令牌下拉选项。
-type MessageTokenOption struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
 /* ============================== 开放接口 - 群组 ============================== */
 
 // TopicListQuery 群组列表查询参数。
@@ -224,13 +224,14 @@ func NewTopicListQuery(current, pageSize, topicType int) *TopicListQuery {
 
 // TopicItem 群组列表项。
 type TopicItem struct {
-	Icon            string `json:"icon"`
-	TopicID         int64  `json:"topicId"`
-	TopicCode       string `json:"topicCode"`
-	TopicName       string `json:"topicName"`
-	NickName        string `json:"nickName"`
-	CreateTime      string `json:"createTime"`
-	TopicUserCount  int    `json:"topicUserCount"`
+	Icon           string `json:"icon"`
+	TopicID        int64  `json:"topicId"`
+	TopicCode      string `json:"topicCode"`
+	TopicName      string `json:"topicName"`
+	NickName       string `json:"nickName"`
+	CreateTime     string `json:"createTime"`
+	TopicUserCount int    `json:"topicUserCount"`
+	// TopicType 1 积分 / 2 公开 / 3 私密。
 	TopicType       int    `json:"topicType"`
 	IsApproved      int    `json:"isApproved"`
 	FirstIsApproved int    `json:"firstIsApproved"`
@@ -264,22 +265,23 @@ type TopicDetail struct {
 
 // TopicAddRequest 新增群组请求。
 type TopicAddRequest struct {
-	TopicCode      string   `json:"topicCode,omitempty"`
-	TopicName      string   `json:"topicName,omitempty"`
-	Contact        string   `json:"contact,omitempty"`
-	Introduction   string   `json:"introduction,omitempty"`
-	ReceiptMessage string   `json:"receiptMessage,omitempty"`
-	AppID          string   `json:"appId,omitempty"`
-	Icon           string   `json:"icon,omitempty"`
-	TopicType      int      `json:"topicType,omitempty"`
-	Price          *float64 `json:"price,omitempty"`
-	TopicDescribe  string   `json:"topicDescribe,omitempty"`
+	TopicCode      string `json:"topicCode,omitempty"`
+	TopicName      string `json:"topicName,omitempty"`
+	Contact        string `json:"contact,omitempty"`
+	Introduction   string `json:"introduction,omitempty"`
+	ReceiptMessage string `json:"receiptMessage,omitempty"`
+	AppID          string `json:"appId,omitempty"`
+	Icon           string `json:"icon,omitempty"`
+	// TopicType 1 积分 / 2 公开 / 3 私密；不传默认公开。
+	TopicType     int      `json:"topicType,omitempty"`
+	Price         *float64 `json:"price,omitempty"`
+	TopicDescribe string   `json:"topicDescribe,omitempty"`
 }
 
 // TopicEditRequest 编辑群组请求。
 type TopicEditRequest struct {
-	// Topic 群组 ID，必填。
-	Topic          int64    `json:"topic,omitempty"`
+	// TopicID 群组 ID，必填。
+	TopicID        int64    `json:"topicId,omitempty"`
 	TopicCode      string   `json:"topicCode,omitempty"`
 	TopicName      string   `json:"topicName,omitempty"`
 	Contact        string   `json:"contact,omitempty"`
@@ -382,6 +384,20 @@ type MpItem struct {
 	VerifyType         int    `json:"verifyType"`
 	Alias              string `json:"alias"`
 	UpdateTime         string `json:"updateTime"`
+}
+
+// MpDetail 微信公众号渠道详情。
+type MpDetail struct {
+	MpItem
+	// QrcodeURL 公众号二维码图片地址。
+	QrcodeURL string `json:"qrcodeUrl"`
+	// UserName 公众号原始 id。
+	UserName string `json:"userName"`
+	// IsBind 是否绑定；1 已绑定。
+	IsBind int `json:"isBind"`
+	// FollowURL 关注文章链接。
+	FollowURL  string `json:"followUrl"`
+	CreateTime string `json:"createTime"`
 }
 
 // CpItem 企业微信渠道。
@@ -609,7 +625,28 @@ type UserDefaultDetail struct {
 	TokenID    int64   `json:"tokenId"`
 }
 
+// UserSettings 功能设置。
+type UserSettings struct {
+	// DefaultChannel 用户令牌的默认渠道编码，未设置时为 wechat。
+	DefaultChannel    Channel `json:"defaultChannel"`
+	DefaultChannelTxt string  `json:"defaultChannelTxt"`
+	DefaultWebhook    string  `json:"defaultWebhook"`
+	// SendLimit 系统发送限制（只读）：0 无限制，1 禁止发送，2 限制微信，21 限制单发微信，22 限制群发微信。
+	SendLimit int `json:"sendLimit"`
+	// RecevieLimit 0 接收全部，1 不接收消息（官方字段原始拼写）。
+	RecevieLimit int `json:"recevieLimit"`
+	// SendType 消息打开方式：0 H5，1 小程序。
+	SendType int `json:"sendType"`
+	// IsSend 0 禁用发送，1 启用。
+	IsSend int `json:"isSend"`
+	// ShowIP 0 隐藏 IP，1 显示。
+	ShowIP int `json:"showIp"`
+	// Extension 微信渠道消息转发（按位）：0 关闭，1 浏览器插件，2 App，3 插件+App。
+	Extension int `json:"extension"`
+}
+
 // UserDefaultSaveRequest 新增/编辑用户默认设置请求。
+// 编辑是整体覆盖：Option、Pre 留空即清空；TokenID 为 nil 时保持原令牌。
 type UserDefaultSaveRequest struct {
 	ID      int64   `json:"id,omitempty"`
 	Channel Channel `json:"channel,omitempty"`

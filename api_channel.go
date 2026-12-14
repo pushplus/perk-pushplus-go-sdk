@@ -47,3 +47,9 @@ func (a *ChannelAPI) MailDetail(ctx context.Context, mailID int64) (*MailDetail,
 	path := appendQuery("/api/open/mail/detail", []queryParam{{"mailId", strconv.FormatInt(mailID, 10)}})
 	return executeOpen[*MailDetail](ctx, a.core, a.akm, "GET", path, nil)
 }
+
+// MpDetail 微信公众号渠道详情；只能查自己已绑定的公众号，查不到时返回 nil。
+func (a *ChannelAPI) MpDetail(ctx context.Context, id int64) (*MpDetail, error) {
+	path := appendQuery("/api/open/mp/detail", []queryParam{{"id", strconv.FormatInt(id, 10)}})
+	return executeOpen[*MpDetail](ctx, a.core, a.akm, "GET", path, nil)
+}

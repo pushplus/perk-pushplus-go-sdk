@@ -74,6 +74,27 @@ func TestAccessKeyRefreshRetryOn401(t *testing.T) {
 	}
 }
 
+func TestAccessKeyRefreshRetryOn302(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, `{"code":200,"msg":"ok","data":{"accessKey":"AK-old","expiresIn":7200}}`)
+	mock.enqueue("getAccessKey", 200, `{"code":200,"msg":"ok","data":{"accessKey":"AK-new","expiresIn":7200}}`)
+	mock.enqueue("/api/open/user/myInfo", 200, `{"code":302,"msg":"未登录"}`)
+	mock.enqueue("/api/open/user/myInfo", 200, `{"code":200,"msg":"ok","data":{"nickName":"perk"}}`)
+	client := newTestClient(mock)
+
+	info, err := client.User().MyInfo(context.Background())
+	if err != nil {
+		t.Fatalf("302 后应刷新 AccessKey 并重试成功，实际失败: %v", err)
+	}
+	if info.NickName != "perk" {
+		t.Fatalf("重试结果解析错误: %+v", info)
+	}
+	infoReqs := mock.requestsTo("/api/open/user/myInfo")
+	if len(infoReqs) != 2 || infoReqs[1].Headers[headerAccessKey] != "AK-new" {
+		t.Fatalf("302 后应携带新 AccessKey 重试一次，实际 %+v", infoReqs)
+	}
+}
+
 func TestAccessKeyRetryStillFails(t *testing.T) {
 	mock := newMockHTTPRequester()
 	mock.enqueue("getAccessKey", 200, accessKeyResponse)

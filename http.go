@@ -277,10 +277,12 @@ func executeForData[T any](ctx context.Context, c *core, method, path string, he
 // headerAccessKey 开放接口的鉴权 header 名。
 const headerAccessKey = "access-key"
 
-// codeAccessKeyInvalid AccessKey 失效相关业务码（触发自动刷新重试）。
-const codeAccessKeyInvalid = 401
+// isAccessKeyInvalid 判断业务码是否表示 AccessKey 缺失或失效：后端返回 302，401 保留兼容。
+func isAccessKeyInvalid(code *int) bool {
+	return code != nil && (*code == 302 || *code == 401)
+}
 
-// executeOpen 执行开放接口请求：自动携带 access-key；当业务 code=401 时
+// executeOpen 执行开放接口请求：自动携带 access-key；当业务 code=302/401 时
 // invalidate 缓存的 AccessKey 并刷新后重试一次。
 func executeOpen[T any](ctx context.Context, c *core, akm *AccessKeyManager, method, path string, body any) (T, error) {
 	var zero T
@@ -297,7 +299,7 @@ func executeOpen[T any](ctx context.Context, c *core, akm *AccessKeyManager, met
 		return resp.Data, nil
 	}
 
-	if resp.Code != nil && *resp.Code == codeAccessKeyInvalid {
+	if isAccessKeyInvalid(resp.Code) {
 		akm.Invalidate()
 		retryKey, err := akm.GetAccessKey(ctx)
 		if err != nil {
@@ -334,7 +336,7 @@ func executeRaw[T any](ctx context.Context, c *core, method, path string, header
 	return parseAPIResponse[T](resp.Body)
 }
 
-// executeOpenRaw 执行带二进制 body 的开放接口请求；code=401 时刷新 AccessKey 后重试一次。
+// executeOpenRaw 执行带二进制 body 的开放接口请求；code=302/401 时刷新 AccessKey 后重试一次。
 func executeOpenRaw[T any](ctx context.Context, c *core, akm *AccessKeyManager, method, path string, extraHeaders map[string]string, body []byte) (T, error) {
 	var zero T
 	key, err := akm.GetAccessKey(ctx)
@@ -352,7 +354,7 @@ func executeOpenRaw[T any](ctx context.Context, c *core, akm *AccessKeyManager, 
 	if resp.isSuccess() {
 		return resp.Data, nil
 	}
-	if resp.Code != nil && *resp.Code == codeAccessKeyInvalid {
+	if isAccessKeyInvalid(resp.Code) {
 		akm.Invalidate()
 		retryKey, err := akm.GetAccessKey(ctx)
 		if err != nil {

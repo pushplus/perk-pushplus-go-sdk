@@ -74,6 +74,6 @@ func (a *TopicAPI) Delete(ctx context.Context, topicID int64) (string, error) {
 
 // SetOpen 上架/下架群组；isOpen 1 上架、0 下架。
 func (a *TopicAPI) SetOpen(ctx context.Context, topicID int64, isOpen int) (string, error) {
-	body := map[string]any{"topic": topicID, "isOpen": isOpen}
+	body := map[string]any{"topicId": topicID, "isOpen": isOpen}
 	return executeOpen[string](ctx, a.core, a.akm, "POST", "/api/open/topic/isOpen", body)
 }

@@ -113,8 +113,8 @@ func TestClawBotQrcodeStatusParamName(t *testing.T) {
 		t.Fatalf("GetQrcodeStatus 失败: %v", err)
 	}
 	reqs := mock.requestsTo("getQrcodeStatus")
-	if !strings.Contains(reqs[0].URL, "getQrcodeStatus=QR1") {
-		t.Fatalf("query 参数名应保持官方拼写 getQrcodeStatus: %s", reqs[0].URL)
+	if !strings.HasSuffix(reqs[0].URL, "/api/open/clawBot/getQrcodeStatus?qrcode=QR1") {
+		t.Fatalf("query 参数名应为 qrcode: %s", reqs[0].URL)
 	}
 }
 
@@ -312,6 +312,30 @@ func TestSettingReceiveLimitParamName(t *testing.T) {
 	reqs := mock.requestsTo("changeRecevieLimit")
 	if len(reqs) != 1 || !strings.Contains(reqs[0].URL, "recevieLimit=1") {
 		t.Fatalf("query 参数名应保持官方拼写 recevieLimit: %+v", reqs)
+	}
+}
+
+func TestSettingGetUserSettingsAndShowIP(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, accessKeyResponse)
+	mock.enqueue("getUserSettings", 200,
+		`{"code":200,"msg":"ok","data":{"defaultChannel":"wechat","recevieLimit":1,"isSend":1,"showIp":0,"extension":3}}`)
+	client := newTestClient(mock)
+	ctx := context.Background()
+
+	s, err := client.Setting().GetUserSettings(ctx)
+	if err != nil {
+		t.Fatalf("GetUserSettings 失败: %v", err)
+	}
+	if s.DefaultChannel != "wechat" || s.RecevieLimit != 1 || s.IsSend != 1 || s.Extension != 3 {
+		t.Fatalf("功能设置解析错误: %+v", s)
+	}
+	if err := client.Setting().ChangeShowIP(ctx, 1); err != nil {
+		t.Fatalf("ChangeShowIP 失败: %v", err)
+	}
+	reqs := mock.requestsTo("setting/showIp")
+	if len(reqs) != 1 || reqs[0].Method != "GET" || !strings.Contains(reqs[0].URL, "showIp=1") {
+		t.Fatalf("ChangeShowIP 请求不正确: %+v", reqs)
 	}
 }
 
@@ -619,5 +643,91 @@ func TestExcelImport(t *testing.T) {
 	}
 	if imported.DocCode != "Sh3xY7kP" {
 		t.Fatalf("docCode 错误: %s", imported.DocCode)
+	}
+}
+
+func TestTopicEditAndSetOpenUseTopicID(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, accessKeyResponse)
+	client := newTestClient(mock)
+
+	if _, err := client.Topic().Edit(context.Background(), &TopicEditRequest{TopicID: 7, TopicCode: "c", TopicName: "n"}); err != nil {
+		t.Fatalf("Edit 失败: %v", err)
+	}
+	if _, err := client.Topic().SetOpen(context.Background(), 7, 1); err != nil {
+		t.Fatalf("SetOpen 失败: %v", err)
+	}
+	var edit, isOpen map[string]any
+	_ = json.Unmarshal([]byte(mock.requestsTo("/api/open/topic/editTopic")[0].Body), &edit)
+	_ = json.Unmarshal([]byte(mock.requestsTo("/api/open/topic/isOpen")[0].Body), &isOpen)
+	if edit["topicId"] != float64(7) || edit["topic"] != nil {
+		t.Fatalf("editTopic 应传 topicId: %v", edit)
+	}
+	if isOpen["topicId"] != float64(7) || isOpen["topic"] != nil || isOpen["isOpen"] != float64(1) {
+		t.Fatalf("isOpen 应传 topicId: %v", isOpen)
+	}
+}
+
+func TestWebhookTypeBarkIs5(t *testing.T) {
+	if WebhookTypeBark != 5 {
+		t.Fatalf("bark 的 webhookType 应为 5，实际 %d", WebhookTypeBark)
+	}
+}
+
+func TestNewOpenEndpoints(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, accessKeyResponse)
+	mock.enqueue("/api/open/mp/detail", 200, `{"code":200,"msg":"ok","data":{"id":3,"nickName":"pp","qrcodeUrl":"q"}}`)
+	client := newTestClient(mock)
+	ctx := context.Background()
+
+	if _, err := client.Webhook().Delete(ctx, 9); err != nil {
+		t.Fatalf("Webhook Delete 失败: %v", err)
+	}
+	mp, err := client.Channel().MpDetail(ctx, 3)
+	if err != nil {
+		t.Fatalf("MpDetail 失败: %v", err)
+	}
+	if mp.ID != 3 || mp.NickName != "pp" || mp.QrcodeURL != "q" {
+		t.Fatalf("MpDetail 解析错误: %+v", mp)
+	}
+	if err := client.Friend().Delete(ctx, 5); err != nil {
+		t.Fatalf("Friend Delete 失败: %v", err)
+	}
+	if err := client.Friend().DeleteByApp(ctx, 5, "wxapp"); err != nil {
+		t.Fatalf("Friend DeleteByApp 失败: %v", err)
+	}
+
+	want := []string{
+		"GET /api/open/webhook/delete?webhookId=9",
+		"GET /api/open/mp/detail?id=3",
+		"GET /api/open/friend/deleteFriend?friendId=5",
+		"GET /api/open/friend/deleteFriend?friendId=5&appId=wxapp",
+	}
+	var got []string
+	for _, r := range mock.Requests {
+		if strings.Contains(r.URL, "getAccessKey") {
+			continue
+		}
+		path := r.URL[strings.Index(r.URL, "/api/"):]
+		got = append(got, r.Method+" "+path)
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("请求不符合预期:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+func TestSendCountAllFields(t *testing.T) {
+	mock := newMockHTTPRequester()
+	mock.enqueue("getAccessKey", 200, accessKeyResponse)
+	mock.enqueue("/api/open/user/sendCount", 200, `{"code":200,"msg":"ok","data":{"wechatSendCount":1,"smsSendCount":2,"clawBotSendCount":3,"cmccSendCount":4}}`)
+	client := newTestClient(mock)
+
+	c, err := client.User().GetSendCount(context.Background())
+	if err != nil {
+		t.Fatalf("SendCount 失败: %v", err)
+	}
+	if c.WechatSendCount != 1 || c.SmsSendCount != 2 || c.ClawBotSendCount != 3 || c.CmccSendCount != 4 {
+		t.Fatalf("SendCount 解析错误: %+v", c)
 	}
 }

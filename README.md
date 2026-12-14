@@ -96,6 +96,8 @@ results, err := client.BatchSend(ctx, req)
 
 `AddChannel(ch, option)` 可链式调用，SDK 自动用逗号拼接 channel 与 option，与官方文档示例语义一致。
 
+开启了[消息规则](https://www.pushplus.plus/doc/function/rule.html)并命中时，结果按规则实际发出的渠道返回，数量和渠道可能与请求不同，请按每项的 `Channel` 处理，不要按请求顺序对位。
+
 ### 5. 异步发送
 
 Go 中自行开 goroutine 即可：
@@ -184,7 +186,9 @@ err = client.QQBot().Add(ctx, &pushplus.QQBotSaveRequest{
 })
 
 // 功能设置
+settings, err := client.Setting().GetUserSettings(ctx) // 读取当前各项开关
 err = client.Setting().ChangeIsSend(ctx, 1)
+err = client.Setting().ChangeShowIP(ctx, 0) // 消息中隐藏 IP
 
 // 消息规则（会员）
 tokenID := int64(-1)

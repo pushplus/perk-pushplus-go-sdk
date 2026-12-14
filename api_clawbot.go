@@ -17,9 +17,9 @@ func (a *ClawBotAPI) GetBotQrcode(ctx context.Context) (*ClawBotQrCode, error) {
 	return executeOpen[*ClawBotQrCode](ctx, a.core, a.akm, "GET", "/api/open/clawBot/getBotQrcode", nil)
 }
 
-// GetQrcodeStatus 查询二维码扫码状态（注意：官方接口的 query 参数名即为 getQrcodeStatus）。
+// GetQrcodeStatus 查询二维码扫码状态；qrcode 取获取二维码接口返回的 Qrcode。
 func (a *ClawBotAPI) GetQrcodeStatus(ctx context.Context, qrcode string) error {
-	path := appendQuery("/api/open/clawBot/getQrcodeStatus", []queryParam{{"getQrcodeStatus", qrcode}})
+	path := appendQuery("/api/open/clawBot/getQrcodeStatus", []queryParam{{"qrcode", qrcode}})
 	_, err := executeOpen[any](ctx, a.core, a.akm, "GET", path, nil)
 	return err
 }

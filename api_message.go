@@ -25,7 +25,7 @@ func (a *MessageAPI) RateLimitGuard() *RateLimitGuard {
 }
 
 // Send 发送单条消息；request.Token 可省略，SDK 会自动注入配置中的 token。
-// 返回消息流水号 shortCode。
+// 返回消息流水号 shortCode；消息规则把消息转发到多个渠道时会有多个流水号，以英文逗号拼接返回。
 func (a *MessageAPI) Send(ctx context.Context, request *SendRequest) (string, error) {
 	if request == nil {
 		return "", newError(-1, "SendRequest 不能为空")
@@ -58,6 +58,7 @@ func (a *MessageAPI) SendSimple(ctx context.Context, title, content string) (str
 }
 
 // BatchSend 多渠道发送消息，每个渠道返回一个 BatchSendResult。
+// 命中消息规则时，结果按规则实际发出的渠道返回，数量和渠道可能与请求不同。
 func (a *MessageAPI) BatchSend(ctx context.Context, request *BatchSendRequest) ([]BatchSendResult, error) {
 	if request == nil {
 		return nil, newError(-1, "BatchSendRequest 不能为空")

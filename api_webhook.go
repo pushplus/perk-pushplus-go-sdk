@@ -39,3 +39,9 @@ func (a *WebhookAPI) Add(ctx context.Context, req *WebhookSaveRequest) (int64, e
 func (a *WebhookAPI) Edit(ctx context.Context, req *WebhookSaveRequest) (string, error) {
 	return executeOpen[string](ctx, a.core, a.akm, "POST", "/api/open/webhook/edit", req)
 }
+
+// Delete 删除 webhook。
+func (a *WebhookAPI) Delete(ctx context.Context, webhookID int64) (string, error) {
+	path := appendQuery("/api/open/webhook/delete", []queryParam{{"webhookId", strconv.FormatInt(webhookID, 10)}})
+	return executeOpen[string](ctx, a.core, a.akm, "GET", path, nil)
+}
